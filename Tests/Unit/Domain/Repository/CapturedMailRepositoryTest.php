@@ -258,4 +258,96 @@ final class CapturedMailRepositoryTest extends AbstractStorageTestCase
             array_map(static fn($mail) => $mail->subject, $mails)
         );
     }
+
+    /**
+     * A related mail with one embedded PNG, referenced from the HTML as cid:.
+     */
+    private static function mailWithEmbeddedImage(string $imageReference, string $imageType = 'image/png'): string
+    {
+        return implode("\r\n", [
+            'Subject: Logo',
+            'Content-Type: multipart/related; boundary=outer',
+            '',
+            '--outer',
+            'Content-Type: text/html; charset=utf-8',
+            '',
+            '<img src="' . $imageReference . '" alt="Logo"><div style="background:url(' . $imageReference . ')"></div>',
+            '--outer',
+            'Content-ID: <logo123@symfony>',
+            'Content-Type: ' . $imageType . '; name=logo',
+            'Content-Transfer-Encoding: base64',
+            'Content-Disposition: inline; filename=logo',
+            '',
+            base64_encode('PNGBYTES'),
+            '--outer--',
+            '',
+        ]);
+    }
+
+    #[Test]
+    public function thePreviewInlinesAnEmbeddedImage(): void
+    {
+        // A browser cannot resolve cid:, so without this the preview shows a
+        // broken image even though the mail itself is fine.
+        $this->placeCapturedMail('2026-12-02_100000-logo.eml', self::mailWithEmbeddedImage('cid:logo123@symfony'));
+
+        $html = $this->subject->findPreviewHtml('2026-12-02_100000-logo.eml');
+
+        $dataUri = 'data:image/png;base64,' . base64_encode('PNGBYTES');
+        self::assertSame(
+            '<img src="' . $dataUri . '" alt="Logo"><div style="background:url(' . $dataUri . ')"></div>',
+            trim((string)$html)
+        );
+    }
+
+    #[Test]
+    public function thePreviewAcceptsAPercentEncodedContentId(): void
+    {
+        $this->placeCapturedMail('2026-12-02_100000-logo.eml', self::mailWithEmbeddedImage('cid:logo123%40symfony'));
+
+        self::assertStringContainsString(
+            'src="data:image/png;base64,',
+            (string)$this->subject->findPreviewHtml('2026-12-02_100000-logo.eml')
+        );
+    }
+
+    #[Test]
+    public function aReferenceWithoutAMatchingPartStaysAsItIs(): void
+    {
+        $this->placeCapturedMail('2026-12-02_100000-logo.eml', self::mailWithEmbeddedImage('cid:unknown@symfony'));
+
+        self::assertStringContainsString(
+            'src="cid:unknown@symfony"',
+            (string)$this->subject->findPreviewHtml('2026-12-02_100000-logo.eml')
+        );
+    }
+
+    #[Test]
+    public function anEmbeddedPartThatIsNoImageIsNotInlined(): void
+    {
+        $this->placeCapturedMail('2026-12-02_100000-logo.eml', self::mailWithEmbeddedImage('cid:logo123@symfony', 'text/html'));
+
+        self::assertStringContainsString(
+            'src="cid:logo123@symfony"',
+            (string)$this->subject->findPreviewHtml('2026-12-02_100000-logo.eml')
+        );
+    }
+
+    #[Test]
+    public function theMailItselfKeepsItsCidReferences(): void
+    {
+        // The rules judge the mail as sent, not the preview.
+        $this->placeCapturedMail('2026-12-02_100000-logo.eml', self::mailWithEmbeddedImage('cid:logo123@symfony'));
+
+        $mail = $this->subject->findByIdentifier('2026-12-02_100000-logo.eml');
+
+        self::assertNotNull($mail);
+        self::assertStringContainsString('src="cid:logo123@symfony"', $mail->htmlBody);
+    }
+
+    #[Test]
+    public function thePreviewRefusesAnUnacceptableIdentifier(): void
+    {
+        self::assertNull($this->subject->findPreviewHtml('../../../etc/passwd'));
+    }
 }

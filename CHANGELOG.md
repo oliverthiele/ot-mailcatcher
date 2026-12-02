@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The preview shows images embedded in the mail (`cid:`), such as a logo.
+  They are inlined as `data:` URIs, so the preview's CSP stays at
+  `img-src data:` and nothing is loaded from outside the mail. Before, they
+  showed as broken images, with or without remote images allowed. The rules
+  still judge the mail as sent. Only images up to 2 MiB are inlined.
+
 ## [0.9.0] — 2026-10-05
 
 ### Added

@@ -141,8 +141,10 @@ class MailcatcherModuleController extends ActionController
      */
     public function bodyAction(string $identifier, string $remoteImages = '0'): ResponseInterface
     {
-        $mail = $this->capturedMailRepository->findByIdentifier($identifier);
-        if ($mail === null) {
+        // Embedded images arrive as data: URIs, so they show without relaxing
+        // img-src beyond what is set below.
+        $htmlBody = $this->capturedMailRepository->findPreviewHtml($identifier);
+        if ($htmlBody === null) {
             return new HtmlResponse('', 404);
         }
 
@@ -158,7 +160,7 @@ class MailcatcherModuleController extends ActionController
         // and when — and would fetch same-origin URLs with the backend cookie.
         $imageSources = $remoteImages === '1' ? '* data:' : 'data:';
 
-        return (new HtmlResponse($mail->htmlBody))
+        return (new HtmlResponse($htmlBody))
             ->withHeader(
                 'Content-Security-Policy',
                 "default-src 'none'; img-src " . $imageSources . "; style-src * 'unsafe-inline'; font-src * data:; "
