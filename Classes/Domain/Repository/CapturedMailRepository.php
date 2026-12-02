@@ -30,6 +30,13 @@ class CapturedMailRepository
     public const CONTEXT_HEADER = 'X-Mailcatcher-Context';
 
     /**
+     * Upper bound for one embedded image inlined into the preview. A mail logo
+     * is a few kilobytes; anything far beyond that stays a broken image in the
+     * preview and can still be opened from the attachment list.
+     */
+    private const MAXIMUM_INLINE_IMAGE_BYTES = 2 * 1024 * 1024;
+
+    /**
      * List view: headers and bodies (the rules need the body), but without the
      * raw source and attachment contents, which are the expensive parts.
      *
@@ -122,6 +129,58 @@ class CapturedMailRepository
         @unlink($filePath . FileTransport::ENVELOPE_SUFFIX);
 
         return true;
+    }
+
+    /**
+     * The HTML body as the preview shows it: images embedded in the mail and
+     * referenced as `cid:` are replaced by `data:` URIs.
+     *
+     * A browser cannot resolve `cid:` — only a mail client can — so without this
+     * every embedded logo shows as a broken image, even with remote images
+     * allowed. Inlining keeps the preview's CSP at `img-src data:` and loads
+     * nothing from outside the mail.
+     *
+     * Only the preview gets this. CapturedMail::$htmlBody stays as the transport
+     * wrote it, because the rules judge the mail, not the preview.
+     */
+    public function findPreviewHtml(string $identifier): ?string
+    {
+        $filePath = $this->resolveFilePath($identifier);
+        if ($filePath === null) {
+            return null;
+        }
+
+        $message = $this->parse($filePath);
+        $htmlBody = (string)$message->getHtmlContent();
+        if (stripos($htmlBody, 'cid:') === false) {
+            return $htmlBody;
+        }
+
+        // A cid URL ends at the closing quote of its attribute, at whitespace or
+        // at the parenthesis of a CSS url(). RFC 2392 allows it to be
+        // percent-encoded; the Content-ID header never is.
+        return (string)preg_replace_callback(
+            '/cid:([^"\'\s)>]+)/i',
+            static function (array $match) use ($message): string {
+                $part = $message->getPartByContentId(rawurldecode($match[1]));
+                if ($part === null) {
+                    return $match[0];
+                }
+                // Images only, with a plain type token: the type ends up in the
+                // response, and nothing but an image belongs in an img src.
+                $mimeType = strtolower((string)$part->getContentType());
+                if (preg_match('/^image\/[\w.+-]+$/', $mimeType) !== 1) {
+                    return $match[0];
+                }
+                $content = (string)$part->getContent();
+                if (strlen($content) > self::MAXIMUM_INLINE_IMAGE_BYTES) {
+                    return $match[0];
+                }
+
+                return 'data:' . $mimeType . ';base64,' . base64_encode($content);
+            },
+            $htmlBody
+        );
     }
 
     /**
