@@ -63,6 +63,12 @@
         <target>Alle ausgehenden Mails werden als Dateien unter var/mailcatcher/ abgelegt statt zugestellt. Im Backend-Modul „Mailcatcher“ abschalten, um den normalen Mailversand wieder aufzunehmen.</target>
       </segment>
     </unit>
+    <unit id="report.active.enforcedMessage">
+      <segment>
+        <source>All outgoing mails are written to files below var/mailcatcher/ instead of being delivered. MAILCATCHER_ENFORCED keeps the catcher on; it can only be switched off by removing the variable on the server.</source>
+        <target>Alle ausgehenden Mails werden als Dateien unter var/mailcatcher/ abgelegt statt zugestellt. MAILCATCHER_ENFORCED hält den Mailcatcher eingeschaltet; ausschalten lässt er sich nur, indem die Variable auf dem Server entfernt wird.</target>
+      </segment>
+    </unit>
     <unit id="report.inactive.value">
       <segment>
         <source>Inactive — mails are delivered normally</source>
@@ -315,6 +321,42 @@
         <target>Nur der exakte Wert 1 schaltet frei. Schreibweisen wie true, yes oder on wirken nicht — die Variable entfernen oder auf 1 setzen.</target>
       </segment>
     </unit>
+    <unit id="configuration.enforced.message">
+      <segment>
+        <source>MAILCATCHER_ENFORCED is set — the catcher stays on and cannot be switched off in the backend.</source>
+        <target>MAILCATCHER_ENFORCED ist gesetzt — der Mailcatcher bleibt eingeschaltet und lässt sich im Backend nicht ausschalten.</target>
+      </segment>
+    </unit>
+    <unit id="configuration.enforced.hint">
+      <segment>
+        <source>Meant for a staging system with real customer addresses: no mail leaves this system, and captured mails cannot be resent from it. To deliver mail again, remove the variable from the environment of this server.</source>
+        <target>Gedacht für ein Staging-System mit echten Kundenadressen: Keine Mail verlässt dieses System, und abgefangene Mails lassen sich von hier aus nicht nachsenden. Um wieder Mails zuzustellen, die Variable aus der Umgebung dieses Servers entfernen.</target>
+      </segment>
+    </unit>
+    <unit id="configuration.enforcedInProduction.message">
+      <segment>
+        <source>MAILCATCHER_ENFORCED is set in the Production context — no mail is delivered, and the backend cannot change that.</source>
+        <target>MAILCATCHER_ENFORCED ist im Kontext „Production“ gesetzt — es wird keine Mail zugestellt, und das Backend kann daran nichts ändern.</target>
+      </segment>
+    </unit>
+    <unit id="configuration.enforcedInProduction.hint">
+      <segment>
+        <source>On a staging system that is the intended setup. On the live system the variable belongs removed: visitors' mails — password resets, form confirmations — wait on disk until somebody resends them.</source>
+        <target>Auf einem Staging-System ist das so gewollt. Auf dem Live-System gehört die Variable entfernt: Mails an Besucher — Passwort-Resets, Formularbestätigungen — bleiben liegen, bis jemand sie nachsendet.</target>
+      </segment>
+    </unit>
+    <unit id="configuration.enforceValueUnrecognized.message">
+      <segment>
+        <source>MAILCATCHER_ENFORCED is set to a value other than 1 or 0 and enforces the catcher.</source>
+        <target>MAILCATCHER_ENFORCED ist auf einen anderen Wert als 1 oder 0 gesetzt und erzwingt den Mailcatcher.</target>
+      </segment>
+    </unit>
+    <unit id="configuration.enforceValueUnrecognized.hint">
+      <segment>
+        <source>Every value except an empty one and 0 enforces — also false, no or off, so a variable meant to protect a system cannot fail open because of its spelling. Set it to 1 to enforce, or remove it.</source>
+        <target>Jeder Wert außer einem leeren und 0 erzwingt — auch false, no oder off, damit eine Variable, die ein System schützen soll, nicht an ihrer Schreibweise scheitert. Zum Erzwingen auf 1 setzen, sonst entfernen.</target>
+      </segment>
+    </unit>
     <unit id="configuration.apiTokenInProduction.message">
       <segment>
         <source>MAILCATCHER_API_TOKEN is set in the Production context.</source>
@@ -355,6 +397,12 @@
       <segment>
         <source>The mail catcher must not be switched on in this environment.</source>
         <target>Der Mailcatcher darf in dieser Umgebung nicht eingeschaltet werden.</target>
+      </segment>
+    </unit>
+    <unit id="flash.enforced.message">
+      <segment>
+        <source>The mail catcher is enforced by the server environment and cannot be switched off here.</source>
+        <target>Der Mailcatcher wird von der Serverumgebung erzwungen und lässt sich hier nicht ausschalten.</target>
       </segment>
     </unit>
     <unit id="flash.enabled.message">
@@ -427,6 +475,12 @@
       <segment>
         <source>Locked in this environment. Set MAILCATCHER_ALLOWED=1 to unlock it.</source>
         <target>In dieser Umgebung gesperrt. Mit MAILCATCHER_ALLOWED=1 freischalten.</target>
+      </segment>
+    </unit>
+    <unit id="status.enforced">
+      <segment>
+        <source>Enforced by the server environment (MAILCATCHER_ENFORCED) — it cannot be switched off here.</source>
+        <target>Von der Serverumgebung erzwungen (MAILCATCHER_ENFORCED) — hier nicht abschaltbar.</target>
       </segment>
     </unit>
     <unit id="status.storage">

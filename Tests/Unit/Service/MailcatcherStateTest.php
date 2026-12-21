@@ -106,6 +106,72 @@ final class MailcatcherStateTest extends AbstractStorageTestCase
     }
 
     #[Test]
+    public function anEnforcedCatcherIsOnWithoutAStateFile(): void
+    {
+        $this->enforceCatcher('1');
+
+        self::assertTrue(MailcatcherState::isEnforced());
+        self::assertTrue(MailcatcherState::isEnabled());
+    }
+
+    #[Test]
+    public function anEnforcedCatcherIgnoresAStateFileThatSaysOff(): void
+    {
+        $this->switchCatcher(false);
+        $this->enforceCatcher('1');
+
+        self::assertTrue(MailcatcherState::isEnabled());
+    }
+
+    #[Test]
+    public function anEnforcedCatcherCapturesInProductionWithoutBeingAllowedSeparately(): void
+    {
+        $this->switchApplicationContext('Production');
+        $this->enforceCatcher('1');
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL'] = ['transport' => 'smtp', 'dsn' => self::SMTP_DSN];
+
+        MailcatcherState::wireMailTransport();
+
+        self::assertTrue(MailcatcherState::isActive());
+        self::assertSame(FileTransport::class, $GLOBALS['TYPO3_CONF_VARS']['MAIL']['transport']);
+        self::assertTrue(MailcatcherState::isWired());
+    }
+
+    #[Test]
+    public function anyOtherSpellingThanZeroEnforcesToo(): void
+    {
+        $this->enforceCatcher('false');
+
+        self::assertTrue(MailcatcherState::isEnforced());
+    }
+
+    #[Test]
+    public function zeroDoesNotEnforce(): void
+    {
+        $this->enforceCatcher('0');
+
+        self::assertFalse(MailcatcherState::isEnforced());
+        self::assertFalse(MailcatcherState::isEnabled());
+    }
+
+    #[Test]
+    public function anEnforcedCatcherCannotBeSwitchedOffAndKeepsItsStateFile(): void
+    {
+        $this->switchCatcher(true);
+        $stateBefore = file_get_contents($this->storageDirectory . '/state.json');
+        $this->enforceCatcher('1');
+
+        try {
+            MailcatcherState::setEnabled(false);
+            self::fail('Switching an enforced catcher off must be refused.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame(1790900004, $exception->getCode());
+        }
+
+        self::assertSame($stateBefore, file_get_contents($this->storageDirectory . '/state.json'));
+    }
+
+    #[Test]
     public function theStateIsWrittenWithoutLeavingATemporaryFile(): void
     {
         MailcatcherState::setEnabled(true);

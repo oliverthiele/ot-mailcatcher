@@ -52,6 +52,11 @@
         <source>All outgoing mails are written to files below var/mailcatcher/ instead of being delivered. Switch the catcher off in the Mailcatcher backend module to resume normal mail delivery.</source>
       </segment>
     </unit>
+    <unit id="report.active.enforcedMessage">
+      <segment>
+        <source>All outgoing mails are written to files below var/mailcatcher/ instead of being delivered. MAILCATCHER_ENFORCED keeps the catcher on; it can only be switched off by removing the variable on the server.</source>
+      </segment>
+    </unit>
     <unit id="report.inactive.value">
       <segment>
         <source>Inactive — mails are delivered normally</source>
@@ -262,6 +267,36 @@
         <source>Only the exact value 1 unlocks the catcher. Spellings such as true, yes or on have no effect — remove the variable, or set it to 1.</source>
       </segment>
     </unit>
+    <unit id="configuration.enforced.message">
+      <segment>
+        <source>MAILCATCHER_ENFORCED is set — the catcher stays on and cannot be switched off in the backend.</source>
+      </segment>
+    </unit>
+    <unit id="configuration.enforced.hint">
+      <segment>
+        <source>Meant for a staging system with real customer addresses: no mail leaves this system, and captured mails cannot be resent from it. To deliver mail again, remove the variable from the environment of this server.</source>
+      </segment>
+    </unit>
+    <unit id="configuration.enforcedInProduction.message">
+      <segment>
+        <source>MAILCATCHER_ENFORCED is set in the Production context — no mail is delivered, and the backend cannot change that.</source>
+      </segment>
+    </unit>
+    <unit id="configuration.enforcedInProduction.hint">
+      <segment>
+        <source>On a staging system that is the intended setup. On the live system the variable belongs removed: visitors' mails — password resets, form confirmations — wait on disk until somebody resends them.</source>
+      </segment>
+    </unit>
+    <unit id="configuration.enforceValueUnrecognized.message">
+      <segment>
+        <source>MAILCATCHER_ENFORCED is set to a value other than 1 or 0 and enforces the catcher.</source>
+      </segment>
+    </unit>
+    <unit id="configuration.enforceValueUnrecognized.hint">
+      <segment>
+        <source>Every value except an empty one and 0 enforces — also false, no or off, so a variable meant to protect a system cannot fail open because of its spelling. Set it to 1 to enforce, or remove it.</source>
+      </segment>
+    </unit>
     <unit id="configuration.apiTokenInProduction.message">
       <segment>
         <source>MAILCATCHER_API_TOKEN is set in the Production context.</source>
@@ -295,6 +330,11 @@
     <unit id="flash.notAllowed.message">
       <segment>
         <source>The mail catcher must not be switched on in this environment.</source>
+      </segment>
+    </unit>
+    <unit id="flash.enforced.message">
+      <segment>
+        <source>The mail catcher is enforced by the server environment and cannot be switched off here.</source>
       </segment>
     </unit>
     <unit id="flash.enabled.message">
@@ -355,6 +395,11 @@
     <unit id="status.notAllowed">
       <segment>
         <source>Locked in this environment. Set MAILCATCHER_ALLOWED=1 to unlock it.</source>
+      </segment>
+    </unit>
+    <unit id="status.enforced">
+      <segment>
+        <source>Enforced by the server environment (MAILCATCHER_ENFORCED) — it cannot be switched off here.</source>
       </segment>
     </unit>
     <unit id="status.storage">

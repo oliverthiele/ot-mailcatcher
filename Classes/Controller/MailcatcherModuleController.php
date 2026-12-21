@@ -94,6 +94,9 @@ class MailcatcherModuleController extends ActionController
             // Resending is refused in both cases, so the button is not offered.
             'canResend' => !MailcatcherState::isEnabled() && !MailcatcherState::isWired(),
             'isAllowed' => MailcatcherState::isAllowed(),
+            'isEnforced' => MailcatcherState::isEnforced(),
+            // Not offered where the environment decides — see toggleAction().
+            'canToggle' => MailcatcherState::isAllowed() && !MailcatcherState::isEnforced(),
             'status' => $this->configurationValidator->getStatus(),
             'enabledSince' => MailcatcherState::getEnabledSince()?->format('d.m.Y H:i'),
             'environmentFindings' => $this->configurationValidator->getEnvironmentFindings(),
@@ -207,6 +210,17 @@ class MailcatcherModuleController extends ActionController
         if (!MailcatcherState::isAllowed()) {
             $this->addFlashMessage(
                 $this->labelProvider->get('flash.notAllowed.message'),
+                '',
+                ContextualFeedbackSeverity::ERROR
+            );
+            return $this->redirect('index');
+        }
+
+        // The template does not offer the switch in this mode; a request sent
+        // anyway — an old tab, a crafted form — ends here.
+        if (MailcatcherState::isEnforced()) {
+            $this->addFlashMessage(
+                $this->labelProvider->get('flash.enforced.message'),
                 '',
                 ContextualFeedbackSeverity::ERROR
             );

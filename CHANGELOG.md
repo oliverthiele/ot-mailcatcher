@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] — 2026-12-21
+
+### Added
+
+- Add `MAILCATCHER_ENFORCED`: the server environment keeps the catcher on,
+  also in a Production context. The backend module offers no switch, switching
+  off and resending are refused, and the status API reports `enforced`. Meant
+  for staging systems cloned from live, where a backend switch is no
+  protection.
+
 ## [0.10.0] — 2026-12-02
 
 ### Added

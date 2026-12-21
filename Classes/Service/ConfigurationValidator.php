@@ -75,6 +75,23 @@ final class ConfigurationValidator
             $findings[] = new ConfigurationFinding('allowValueIgnored', Severity::HINT);
         }
 
+        // Reported in every context: the module hides its switch while the mode
+        // is set, and without a finding nobody would learn why. In a Production
+        // context it is a warning — on a live system it silently holds back
+        // every mail until somebody removes the variable on the server.
+        $enforceValue = MailcatcherState::readEnvironmentVariable(MailcatcherState::ENFORCE_ENVIRONMENT_VARIABLE);
+        if (MailcatcherState::isEnforced()) {
+            $findings[] = $isProduction
+                ? new ConfigurationFinding('enforcedInProduction', Severity::WARNING)
+                : new ConfigurationFinding('enforced', Severity::HINT);
+        }
+
+        // Any value other than '' and '0' enforces, so 'false' or 'no' do the
+        // opposite of what they say. Safe for the mail, but worth a word.
+        if ($enforceValue !== '' && $enforceValue !== '1' && $enforceValue !== '0') {
+            $findings[] = new ConfigurationFinding('enforceValueUnrecognized', Severity::WARNING);
+        }
+
         // Only detectable while the catcher is on, because the project block is
         // guarded by isActive() and assigns nothing otherwise.
         if (MailcatcherState::isActive() && !MailcatcherState::wasWiredByProjectConfiguration()) {
