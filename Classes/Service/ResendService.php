@@ -237,6 +237,15 @@ final class ResendService
      */
     private static function assertResendPossible(): void
     {
+        // Checked first, so the message names the variable: "switch it off
+        // first" is advice the enforced mode will refuse.
+        if (MailcatcherState::isEnforced()) {
+            throw new \RuntimeException(
+                'Refusing to resend: MAILCATCHER_ENFORCED keeps the mail catcher on in this environment, '
+                . 'so the mails would be captured again.',
+                1790900005
+            );
+        }
         if (MailcatcherState::isEnabled()) {
             throw new \RuntimeException(
                 'Refusing to resend while the mail catcher is switched on — the mails would be captured again. '

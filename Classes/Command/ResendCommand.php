@@ -51,6 +51,14 @@ final class ResendCommand extends Command
     {
         $inputOutput = new SymfonyStyle($input, $output);
 
+        if (MailcatcherState::isEnforced()) {
+            $inputOutput->error(
+                'MAILCATCHER_ENFORCED keeps the mail catcher on in this environment — the mails would be '
+                . 'captured again. Nothing is sent from a system that enforces the catcher.'
+            );
+            return Command::INVALID;
+        }
+
         if (MailcatcherState::isEnabled()) {
             $inputOutput->error(
                 'The mail catcher is switched on — the mails would be captured again. Switch it off first.'

@@ -21,12 +21,15 @@
                     <div class="text-danger mt-1"><f:translate key="{ll}status.notAllowed"/></div>
                 </f:else>
             </f:if>
+            <f:if condition="{isEnforced}">
+                <div class="mt-1" data-testid="mailcatcher-enforced"><f:translate key="{ll}status.enforced"/></div>
+            </f:if>
             <div class="text-body-secondary small mt-1">
                 <f:translate key="{ll}status.storage"/>: <code>{storageDirectory}</code>
             </div>
         </div>
         <div class="d-flex gap-2">
-            <f:if condition="{isAllowed}">
+            <f:if condition="{canToggle}">
                 <f:form action="toggle" method="post">
                     <button type="submit" data-testid="mailcatcher-toggle" class="btn {f:if(condition: isEnabled, then: 'btn-primary', else: 'btn-warning')}">
                         <f:if condition="{isEnabled}">

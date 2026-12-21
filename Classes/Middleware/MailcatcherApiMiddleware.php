@@ -219,6 +219,7 @@ final class MailcatcherApiMiddleware implements MiddlewareInterface
             'mailIsBeingSent' => $status->isMailBeingSent(),
             'enabled' => MailcatcherState::isEnabled(),
             'allowed' => MailcatcherState::isAllowed(),
+            'enforced' => MailcatcherState::isEnforced(),
             'wired' => MailcatcherState::isWired(),
             'enabledSince' => MailcatcherState::getEnabledSince()?->format(\DateTimeInterface::ATOM),
         ]);

@@ -22,6 +22,7 @@ final class MailcatcherState
     private const DIRECTORY_NAME = 'mailcatcher';
     private const STATE_FILE_NAME = 'state.json';
     public const ALLOW_ENVIRONMENT_VARIABLE = 'MAILCATCHER_ALLOWED';
+    public const ENFORCE_ENVIRONMENT_VARIABLE = 'MAILCATCHER_ENFORCED';
 
     /**
      * Whether config/system/additional.php had already pointed the transport at
@@ -53,10 +54,16 @@ final class MailcatcherState
      * Whether the catcher may be switched on at all in this environment.
      *
      * Production is locked out unless explicitly allowed, because a forgotten
-     * catcher on a live system silently stops every outgoing mail.
+     * catcher on a live system silently stops every outgoing mail. Enforcing it
+     * through the environment counts as allowing it — setting that variable is
+     * the more deliberate decision of the two.
      */
     public static function isAllowed(): bool
     {
+        if (self::isEnforced()) {
+            return true;
+        }
+
         if (self::readEnvironmentVariable(self::ALLOW_ENVIRONMENT_VARIABLE) === '1') {
             return true;
         }
@@ -65,11 +72,38 @@ final class MailcatcherState
     }
 
     /**
-     * Whether the editor switched the catcher on. Says nothing about whether it
-     * is allowed here — use isActive() for the effective state.
+     * Whether the server environment keeps the catcher on, whatever the switch
+     * in the backend module says.
+     *
+     * Meant for a staging system cloned from live: its database holds real
+     * customer addresses, and a switch any backend administrator can flip is no
+     * protection there. The variable lives outside the database and outside
+     * var/, so neither the backend nor a fresh deployment release can undo it.
+     *
+     * Read in the safe direction, unlike MAILCATCHER_ALLOWED: only an empty
+     * value and the literal '0' mean "not enforced". A spelling such as 'true'
+     * or 'yes' enforces — a variable somebody set to protect a system must not
+     * fail open because of how it was spelled. ConfigurationValidator reports
+     * such values.
+     */
+    public static function isEnforced(): bool
+    {
+        $value = self::readEnvironmentVariable(self::ENFORCE_ENVIRONMENT_VARIABLE);
+
+        return $value !== '' && $value !== '0';
+    }
+
+    /**
+     * Whether the catcher is switched on — by the editor, or by the environment
+     * through MAILCATCHER_ENFORCED. Says nothing about whether it is allowed
+     * here — use isActive() for the effective state.
      */
     public static function isEnabled(): bool
     {
+        if (self::isEnforced()) {
+            return true;
+        }
+
         return (self::readState()['enabled'] ?? false) === true;
     }
 
@@ -218,6 +252,16 @@ final class MailcatcherState
      */
     public static function setEnabled(bool $enabled): void
     {
+        // Refused rather than written: the state file would claim "off" while
+        // the environment keeps capturing, and it would take effect for real the
+        // moment the variable is removed — long after anybody remembers why.
+        if (!$enabled && self::isEnforced()) {
+            throw new \RuntimeException(
+                'The mail catcher is enforced by MAILCATCHER_ENFORCED and cannot be switched off here.',
+                1790900004
+            );
+        }
+
         $storageDirectory = self::getStorageDirectory();
         if (!is_dir($storageDirectory) && !@mkdir($storageDirectory, 0775, true) && !is_dir($storageDirectory)) {
             throw new \RuntimeException(sprintf('Could not create the mailcatcher directory "%s".', $storageDirectory), 1790900001);

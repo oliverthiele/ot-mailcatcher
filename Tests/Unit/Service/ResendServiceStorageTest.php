@@ -80,6 +80,19 @@ final class ResendServiceStorageTest extends AbstractStorageTestCase
     }
 
     #[Test]
+    public function sendingIsRefusedWhileTheEnvironmentEnforcesTheCatcher(): void
+    {
+        // The state file says "off" — a staging system cloned from live must
+        // still not deliver captured customer mail.
+        $this->switchCatcher(false);
+        $this->enforceCatcher('1');
+        $this->placeCapturedMail('2026-08-25_100000-a.eml', self::MAIL);
+
+        $this->expectExceptionCode(1790900005);
+        $this->service()->resendOne('2026-08-25_100000-a.eml');
+    }
+
+    #[Test]
     public function anUnknownIdentifierIsReportedRatherThanThrown(): void
     {
         $error = $this->service()->resendOne('2026-08-25_100000-missing.eml');

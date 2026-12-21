@@ -40,6 +40,9 @@ editor can act on.
   reporting that no mail is being sent.
 - **Locked out of Production** unless explicitly allowed, so an administrator
   cannot silence a live site by accident.
+- **Enforced where nothing may leave.** On a staging system cloned from live,
+  the server environment can keep the catcher on for good — no backend user can
+  switch it off, and nothing captured there can be resent.
 
 ---
 
@@ -112,11 +115,12 @@ a daemon — keeps the transport it built at its start until it is restarted.
 
 ## Configuration
 
-Two environment variables, both optional:
+Three environment variables, all optional:
 
 | Variable | Effect |
 |---|---|
 | `MAILCATCHER_ALLOWED` | `1` permits the catcher in the `Production` context. Without it, Production refuses to switch on — a forgotten catcher there stops all mail silently. Only the literal `1` unlocks; `true` or `yes` do nothing. |
+| `MAILCATCHER_ENFORCED` | `1` keeps the catcher on whatever the backend switch says, also in the `Production` context. Every value except an empty one and `0` enforces — `false` and `no` included, so the variable cannot fail open because of its spelling. |
 | `MAILCATCHER_API_TOKEN` | Enables the test API. While empty the route answers `404` and stays completely closed. Generate one with `openssl rand -hex 32`. |
 
 Both are validated. The backend module and the Reports module report an
@@ -134,6 +138,31 @@ the variable there.
 Switch the catcher on and off in **System → Mailcatcher**. The state lives in
 `var/mailcatcher/state.json`, not in `settings.php`, which is version-controlled in
 most projects and rewritten by TYPO3 on its own.
+
+With a deployment tool that builds a fresh release directory — Deployer,
+Surf — add `var/mailcatcher` to the shared directories. Otherwise every release
+starts without a state file, the catcher is off again, and the mails captured
+so far stay behind in the old release.
+
+### On a staging system cloned from live
+
+A staging system with a copy of the live database holds real customer
+addresses. A switch in the backend is no protection there: anybody with access
+to the module can turn it off, and a deployment that does not share
+`var/mailcatcher` turns it off without anybody touching it. Set
+`MAILCATCHER_ENFORCED=1` in every environment file the system loads — the web
+server's context and the command line's:
+
+- The catcher is on, whether or not a state file exists.
+- The switch in the module is not offered; a request to switch it off is
+  refused, and so is `MailcatcherState::setEnabled(false)`.
+- Resending is refused, in the module and on the command line.
+- It is permitted in a `Production` context without `MAILCATCHER_ALLOWED` —
+  the variable is the more deliberate of the two decisions.
+
+The backend module and the Reports module say that the mode is set, and warn
+when it is set in a `Production` context. To deliver mail again, remove the
+variable on the server.
 
 ---
 
@@ -217,6 +246,7 @@ customers, so the question has to be asked *before* submitting:
   "mailIsBeingSent": true,
   "enabled": true,
   "allowed": true,
+  "enforced": false,
   "wired": false,
   "enabledSince": "2026-08-30T18:04:12+02:00"
 }

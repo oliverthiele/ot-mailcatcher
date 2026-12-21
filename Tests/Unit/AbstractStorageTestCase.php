@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OliverThiele\OtMailcatcher\Tests\Unit;
 
+use OliverThiele\OtMailcatcher\Service\MailcatcherState;
 use TYPO3\CMS\Core\Core\ApplicationContext;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -54,10 +55,16 @@ abstract class AbstractStorageTestCase extends UnitTestCase
 
         $this->storageDirectory = $this->temporaryVarPath . '/mailcatcher';
         mkdir($this->storageDirectory, 0775, true);
+
+        $this->enforceCatcher('');
     }
 
     protected function tearDown(): void
     {
+        // Process-wide like Environment: left set, it would switch the catcher
+        // on for every test that runs after a failing one.
+        $this->enforceCatcher('');
+
         $this->applyEnvironment($this->environmentBackup['varPath']);
 
         if ($this->temporaryVarPath !== '' && is_dir($this->temporaryVarPath)) {
@@ -76,6 +83,22 @@ abstract class AbstractStorageTestCase extends UnitTestCase
             $this->storageDirectory . '/state.json',
             json_encode(['enabled' => $enabled, 'changedAt' => date(\DATE_ATOM)], JSON_THROW_ON_ERROR)
         );
+    }
+
+    /**
+     * Sets MAILCATCHER_ENFORCED for the rest of the test; '' removes it.
+     * Written to getenv() and $_ENV alike, because MailcatcherState reads both.
+     */
+    protected function enforceCatcher(string $value): void
+    {
+        $name = MailcatcherState::ENFORCE_ENVIRONMENT_VARIABLE;
+        if ($value === '') {
+            putenv($name);
+            unset($_ENV[$name]);
+            return;
+        }
+        putenv($name . '=' . $value);
+        $_ENV[$name] = $value;
     }
 
     /**
